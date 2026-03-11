@@ -1,0 +1,81 @@
+REPORT z_purchaseorderitemmoni.
+
+TYPES: BEGIN OF cpo_item_rec,
+         PURCHASEORDER       TYPE c_purchaseorderitemmoni-PURCHASEORDER,
+         PURCHASEORDERITEM   TYPE c_purchaseorderitemmoni-PURCHASEORDERITEM,
+         SUPPLIER            TYPE c_purchaseorderitemmoni-SUPPLIER,
+       END OF cpo_item_rec.
+
+TYPES: cpo_item_tab TYPE STANDARD TABLE OF cpo_item_rec WITH EMPTY KEY.
+
+DATA: gt_tab TYPE TABLE OF c_purchaseorderitemmoni.
+
+
+
+PARAMETERS: p_curr OBLIGATORY TYPE waers.
+
+TYPE-POOLS: slis.
+
+DATA: fieldcatalog TYPE slis_t_fieldcat_alv WITH HEADER LINE,
+      gd_tab_group TYPE slis_t_sp_group_alv,
+      gd_layout    TYPE slis_layout_alv,
+      gv_repid     LIKE sy-repid,
+      gt_events    TYPE slis_t_event,
+      gd_prntparams TYPE slis_print_alv.
+
+PERFORM prepare_backend_queries.
+PERFORM display_output_heading.
+PERFORM display_alv_report.
+PERFORM build_layout.
+
+FORM prepare_backend_queries.
+  SELECT *
+    FROM c_purchaseorderitemmoni( p_displaycurrency = @p_curr )
+    INTO TABLE @gt_tab.
+
+  IF gt_tab IS INITIAL.
+    MESSAGE 'No data found in C_PURCHASEORDERITEMMONI' TYPE 'I'.
+    LEAVE LIST-PROCESSING.
+  ENDIF.
+ENDFORM.
+
+FORM display_output_heading.
+  CLEAR fieldcatalog.
+  fieldcatalog-fieldname = 'PURCHASEORDER'.
+  fieldcatalog-seltext_m = 'Purchase Order'.
+  APPEND fieldcatalog TO fieldcatalog.
+
+  CLEAR fieldcatalog.
+  fieldcatalog-fieldname = 'PURCHASEORDERITEM'.
+  fieldcatalog-seltext_m = 'Purchase Order Item'.
+  APPEND fieldcatalog TO fieldcatalog.
+
+  CLEAR fieldcatalog.
+  fieldcatalog-fieldname = 'SUPPLIER'.
+  fieldcatalog-seltext_m = 'Supplier'.
+  APPEND fieldcatalog TO fieldcatalog.
+ENDFORM.
+
+FORM build_layout.
+  gd_layout-no_input          = 'X'.
+  gd_layout-colwidth_optimize = 'X'.
+  gd_layout-zebra             = 'X'.
+ENDFORM.
+
+FORM display_alv_report.
+  gv_repid = sy-repid.
+
+  CALL FUNCTION 'REUSE_ALV_GRID_DISPLAY'
+    EXPORTING
+      I_CALLBACK_PROGRAM      = gv_repid
+      I_CALLBACK_TOP_OF_PAGE  = 'TOP-OF-PAGE'
+      I_CALLBACK_USER_COMMAND = 'USER_COMMAND'
+      I_GRID_TITLE            = |C_PURCHASEORDERITEMMONI (Currency: { p_curr })|
+      IS_LAYOUT               = gd_layout
+      IT_FIELDCAT             = fieldcatalog[]
+    TABLES
+      T_OUTTAB                = gt_tab
+    EXCEPTIONS
+      PROGRAM_ERROR           = 1
+      OTHERS                  = 2.
+ENDFORM.

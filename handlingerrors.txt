@@ -1,0 +1,55 @@
+=0:
+SELECT * FROM z_existing_table INTO TABLE itab
+  WHERE category = 'X'.
+
+IF sy-subrc = 0.
+  WRITE 'Data found, processing normally'.
+ENDIF.
+
+
+
+
+=4:
+SELECT * FROM z_existing_table INTO TABLE itab
+  WHERE category = 'Y'.
+
+IF sy-subrc = 4.
+  WRITE 'Table exists, but no rows found'.
+ENDIF.
+
+
+
+
+=8:
+------------------------------------------------------
+Meaning: Technical error occurred during execution.
+
+Example statements that can return 8:
+
+CALL FUNCTION … EXCEPTIONS
+
+OPEN DATASET …
+
+READ TABLE … with failures
+
+OPEN DATASET '/usr/sap/input.txt' FOR INPUT.
+------------------------------------
+
+IF sy-subrc = 8.
+  WRITE 'File cannot be opened (technical issue)'.
+ENDIF.
+
+
+
+
+
+table not found dont use sy-subrc:
+
+use this code 
+TRY.
+    SELECT * FROM z_not_existing_table INTO TABLE itab.
+  CATCH cx_sy_open_sql_db INTO DATA(lx_sql).
+    WRITE: 'Table does not exist or DB problem'.
+ENDTRY.
+
+

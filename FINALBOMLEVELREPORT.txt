@@ -1,0 +1,73 @@
+*&---------------------------------------------------------------------*
+*& Report Z_BOM_LEVEL
+*&---------------------------------------------------------------------*
+REPORT z_bom_level.
+
+DATA: gt_tab   TYPE STANDARD TABLE OF zmm_bom_levels_cs13_unit WITH EMPTY KEY,
+      go_alv   TYPE REF TO cl_salv_table,
+      go_cols  TYPE REF TO cl_salv_columns_table,
+      gx_error TYPE REF TO cx_salv_msg.
+
+START-OF-SELECTION.
+  PERFORM prepare_backend_queries.
+  PERFORM build_layout.
+  PERFORM display_report.
+  DATA: lv_ALT1 TYPE zmm_bom_levels_cs13_unit-l1_alternate_bom_code,
+      lv_ALT2 TYPE zmm_bom_levels_cs13_unit-l2_alternate_bom_code,
+      lv_AL3 TYPE zmm_bom_levels_cs13_unit-l3_alternate_bom_code,
+      lv_AL4 TYPE zmm_bom_levels_cs13_unit-l4_alternate_bom_code.
+
+SELECT-OPTIONS: S_ALT1 FOR  lv_ALT1,
+S_ALT2 FOR  lv_ALT2,
+S_ALT3 FOR lv_AL3,
+S_ALT4 FOR lv_AL4.
+
+
+
+FORM prepare_backend_queries.
+
+  SELECT *
+    FROM zmm_bom_levels_cs13_unit
+    WHERE l0_parent_material = '9943'
+      AND ( l1_alternate_bom_code = '01' OR l1_alternate_bom_code IS NULL )
+      AND ( l2_alternate_bom_code = '01' OR l2_alternate_bom_code IS NULL )
+      AND ( l3_alternate_bom_code = '01' OR l3_alternate_bom_code IS NULL )
+      AND ( l4_alternate_bom_code = '01' OR l4_alternate_bom_code IS NULL )
+    INTO TABLE @gt_tab.
+
+  IF gt_tab IS INITIAL.
+    MESSAGE 'No data found' TYPE 'I'.
+    RETURN.
+  ENDIF.
+
+  TRY.
+      cl_salv_table=>factory(
+        IMPORTING
+          r_salv_table = go_alv
+        CHANGING
+          t_table      = gt_tab ).
+    CATCH cx_salv_msg INTO gx_error.
+      MESSAGE gx_error->get_text( ) TYPE 'E'.
+  ENDTRY.
+
+ENDFORM.
+
+
+FORM build_layout.
+
+  IF go_alv IS NOT BOUND.
+    RETURN.
+  ENDIF.
+
+  DATA(lo_display) = go_alv->get_display_settings( ).
+  lo_display->set_striped_pattern( abap_true ).
+  lo_display->set_list_header( 'BOM Level Report' ).
+
+ENDFORM.
+
+
+FORM display_report.
+  IF go_alv IS BOUND.
+    go_alv->display( ).
+  ENDIF.
+ENDFORM.

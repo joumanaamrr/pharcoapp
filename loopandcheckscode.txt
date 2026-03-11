@@ -1,0 +1,50 @@
+IF lines(V_RACK_SEC_BINS) = 0.
+  WRITE: 'No items found in LAGP for', P_WM_NUMBER.
+ELSE.
+  LOOP AT V_RACK_SEC_BINS INTO DATA(wa_bin).
+    WRITE: / wa_bin-T_WAREHOUSE_NO,
+             wa_bin-T_STORAGE_TYPE,
+             wa_bin-T_SECTION_NO,
+             wa_bin-T_BIN.
+  ENDLOOP.
+ENDIF.
+
+
+
+or when checking no data found 
+READ TABLE itab INTO wa WITH KEY id = lv_id.
+
+IF sy-subrc = 0.
+  " process record
+ELSEIF sy-subrc = 4.
+  " handle not found
+ENDIF.
+
+
+--------------------------------------------
+OPEN DATASET '/usr/sap/interfaces/input.txt' FOR INPUT.
+
+IF sy-subrc = 8.
+  WRITE: 'File not found or no authorization'.
+ENDIF.
+
+------------------------------------------------------
+Possible outcomes:
+
+0 → Table exists, data found (rows loaded)
+
+4 → Table exists, but no rows matched
+(so internal table is empty)
+
+8 / 12 → Technical problem
+
+Table does not exist
+
+DB access problem
+-=------------------------------------------------------------
+TRY.
+    SELECT * FROM z_not_existing_table INTO TABLE itab.
+  CATCH cx_sy_open_sql_db INTO DATA(lx_sql).
+    WRITE: 'Table does not exist or DB problem'.
+ENDTRY.
+Short dump risk

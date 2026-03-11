@@ -1,0 +1,229 @@
+REPORT z_purchaseorderitemmoni.
+DATA: gt_tab   TYPE STANDARD TABLE OF c_purchaseorderitemmoni WITH EMPTY KEY,
+      go_alv   TYPE REF TO cl_salv_table,
+      go_cols  TYPE REF TO cl_salv_columns_table,
+      gx_error TYPE REF TO cx_salv_msg.
+
+PARAMETERS: p_curr TYPE waers OBLIGATORY.
+DATA: lv_purchaseorder TYPE c_purchaseorderitemmoni-purchaseorder.
+
+SELECT-OPTIONS s_po FOR lv_purchaseorder.
+
+
+START-OF-SELECTION.
+  PERFORM prepare_backend_queries.
+  PERFORM build_layout.
+  PERFORM display_output_heading.
+  PERFORM display_report.
+
+
+FORM prepare_backend_queries.
+
+SELECT purchaseorder,
+       purchaseorderitem,
+       supplier,
+       PURGDOCMIGRTNISCMPLTDFORANLYTS,
+       FORMATTEDPURCHASEORDERITEM,
+       PURCHASEORDERTYPE,
+       PURCHASEORDERTYPENAME,
+       SUPPLIERNAME,
+       SUPPLYINGPLANT,
+       SUPPLYINGPLANTNAME,
+       PURCHASINGORGANIZATION,
+       PURCHASINGORGANIZATIONNAME,
+       COMPANYCODE,
+       COMPANYCODENAME,
+       PURCHASINGGROUP,
+       PURCHASINGGROUPNAME,
+       DOCUMENTCURRENCY,
+       CURRENCYNAME,
+       PURCHASEORDERDATE,
+       CREATEDBYUSER,
+       CREATEDBYUSERFULLNAME,
+       CREATIONDATE,
+       PURCHASECONTRACT,
+       PURCHASECONTRACTITEM,
+       NUMBEROFPURCHASEORDERITEMS,
+       PURCHASEORDERITEMTEXT,
+       MATERIALGROUP,
+       MATERIALGROUPNAME,
+       MATERIAL,
+       MATERIALNAME,
+       PRODUCTTYPE,
+       PRODUCTTYPENAME,
+       PURCHASEORDERITEMCATEGORY,
+       PURGDOCEXTERNALITEMCATEGORY,
+       PURORDITEMCATEGORYNAME,
+       ACCOUNTASSIGNMENTCATEGORY,
+       ACCTASSIGNMENTCATEGORYNAME,
+       PLANT,
+       PLANTNAME,
+       SERVICEPERFORMER,
+       SERVICEPERFORMERNAME,
+       PURCHASINGCATEGORY,
+       PURGCATNAME,
+       ISRETURNSITEM,
+       DELIVERYDATECRITICALITY,
+       SCHEDULELINEDELIVERYDATE,
+       SCHEDULELINEOPENQTY,
+       DELIVERYSTATUS,
+       DELIVERYSTATUSDESCRIPTION,
+       INBDELIVDATECRITICALITY
+
+  FROM c_purchaseorderitemmoni( p_displaycurrency = @p_curr )
+  INTO  TABLE @gt_tab
+  WHERE purchaseorder IN @s_po.
+  TRY.
+      cl_salv_table=>factory(
+        IMPORTING r_salv_table = go_alv
+        CHANGING  t_table      = gt_tab ).
+    CATCH cx_salv_msg INTO gx_error.
+      MESSAGE gx_error->get_text( ) TYPE 'E'.
+  ENDTRY.
+
+ENDFORM.
+
+
+FORM build_layout.
+
+  DATA(lo_display) = go_alv->get_display_settings( ).
+  lo_display->set_striped_pattern( abap_true ).
+  lo_display->set_list_header( |PO Monitor - { p_curr }| ).
+ENDFORM.
+
+FORM display_output_heading.
+
+  go_cols = go_alv->get_columns( ).
+  go_cols->set_optimize( abap_true ).
+
+  TRY.
+      DATA(lo_col) = go_cols->get_column( 'PURCHASEORDER' ).
+      lo_col->set_long_text( 'Purchase Order Number' ).
+      lo_col->set_medium_text( 'Purchase Order' ).
+      lo_col = go_cols->get_column( 'PURCHASEORDERITEM' ).
+      lo_col->set_long_text( 'Purchase Order Item' ).
+
+      lo_col = go_cols->get_column( 'SUPPLIER' ).
+      lo_col->set_long_text( 'Supplier' ).
+
+       lo_col = go_cols->get_column( 'PURGDOCMIGRTNISCMPLTDFORANLYTS' ).
+      lo_col->set_long_text( 'Migration Indicator' ).
+
+       lo_col = go_cols->get_column( 'FORMATTEDPURCHASEORDERITEM' ).
+      lo_col->set_long_text( 'formatted purchase order item' ).
+
+
+       lo_col = go_cols->get_column( 'PURCHASEORDERTYPE' ).
+      lo_col->set_long_text( 'po type' ).
+
+        lo_col = go_cols->get_column( 'PURCHASEORDERTYPENAME' ).
+      lo_col->set_long_text( 'description' ).
+
+        lo_col = go_cols->get_column( 'SUPPLIERNAME' ).
+      lo_col->set_long_text( 'Name of supplier' ).
+
+             lo_col = go_cols->get_column( 'SUPPLIERNAME,' ).
+      lo_col->set_long_text( 'Name Of Supplier' ).
+
+            lo_col = go_cols->get_column( ' SUPPLYINGPLANT' ).
+      lo_col->set_long_text( 'Supplying Plant' ).
+
+      lo_col = go_cols->get_column( 'SUPPLYINGPLANTNAME' ).
+       lo_col->set_long_text( 'Supplying plant Name' ).
+
+
+      lo_col = go_cols->get_column( 'PURCHASINGORGANIZATION' ).
+       lo_col->set_long_text( 'Purchasing Org.' ).
+
+       lo_col = go_cols->get_column( 'PURCHASINGORGANIZATIONNAME' ).
+       lo_col->set_long_text( 'Purch. Org. Name' ).
+
+        lo_col = go_cols->get_column( 'COMPANYCODE' ).
+       lo_col->set_long_text( 'Company Code' ).
+        lo_col = go_cols->get_column( 'COMPANYCODENAME' ).
+       lo_col->set_long_text( 'Company Name' ).
+        lo_col = go_cols->get_column( 'PURCHASINGGROUP' ).
+       lo_col->set_long_text( 'Purch. Group' ).
+        lo_col = go_cols->get_column( 'PURCHASINGGROUPNAME' ).
+       lo_col->set_long_text( 'Purch. Group Name' ).
+
+        lo_col = go_cols->get_column( 'DOCUMENTCURRENCY' ).
+       lo_col->set_long_text( 'currency' ).
+        lo_col = go_cols->get_column( 'CURRENCYNAME' ).
+       lo_col->set_long_text( 'Desc.' ).
+        lo_col = go_cols->get_column( 'PURCHASEORDERDATE' ).
+       lo_col->set_long_text( 'Po Date' ).
+        lo_col = go_cols->get_column( 'CREATEDBYUSER' ).
+       lo_col->set_long_text( 'Created By' ).
+        lo_col = go_cols->get_column( 'CREATEDBYUSERFULLNAME' ).
+       lo_col->set_long_text( 'Desc.' ).
+
+        lo_col = go_cols->get_column( 'CREATIONDATE' ).
+       lo_col->set_long_text( 'Created On' ).
+        lo_col = go_cols->get_column( 'PURCHASECONTRACT' ).
+       lo_col->set_long_text( 'Agreement' ).
+        lo_col = go_cols->get_column( 'PURCHASECONTRACTITEM' ).
+       lo_col->set_long_text( 'Purchase Item' ).
+        lo_col = go_cols->get_column( 'NUMBEROFPURCHASEORDERITEMS' ).
+       lo_col->set_long_text( 'No. Of Items' ).
+        lo_col = go_cols->get_column( 'PURCHASEORDERITEMTEXT' ).
+       lo_col->set_long_text( 'Short Text' ).
+        lo_col = go_cols->get_column( 'MATERIALGROUP' ).
+       lo_col->set_long_text( 'Material Group' ).
+        lo_col = go_cols->get_column( 'MATERIALGROUPNAME' ).
+       lo_col->set_long_text( 'Prod. Group Desc.' ).
+        lo_col = go_cols->get_column( 'MATERIAL' ).
+       lo_col->set_long_text( 'Material' ).
+        lo_col = go_cols->get_column( 'MATERIALNAME' ).
+       lo_col->set_long_text( 'Desc.' ).
+        lo_col = go_cols->get_column( 'PRODUCTTYPE' ).
+       lo_col->set_long_text( 'Prod. Type Grp' ).
+
+         lo_col = go_cols->get_column( 'PRODUCTTYPENAME' ).
+       lo_col->set_long_text( 'Desc.' ).
+         lo_col = go_cols->get_column( 'PURCHASEORDERITEMCATEGORY' ).
+       lo_col->set_long_text( 'Item Category' ).
+         lo_col = go_cols->get_column( 'PURGDOCEXTERNALITEMCATEGORY' ).
+       lo_col->set_long_text( 'Item Category' ).
+         lo_col = go_cols->get_column( 'PURORDITEMCATEGORYNAME' ).
+       lo_col->set_long_text( 'text for Item Cat.' ).
+         lo_col = go_cols->get_column( 'ACCOUNTASSIGNMENTCATEGORY' ).
+       lo_col->set_long_text( 'Acct Assgmt Cat' ).
+         lo_col = go_cols->get_column( 'ACCTASSIGNMENTCATEGORYNAME' ).
+       lo_col->set_long_text( 'Desc.' ).
+         lo_col = go_cols->get_column( 'PLANT' ).
+       lo_col->set_long_text( 'Plant' ).
+         lo_col = go_cols->get_column( 'PLANTNAME' ).
+       lo_col->set_long_text( 'Plant Name' ).
+         lo_col = go_cols->get_column( 'SERVICEPERFORMER' ).
+       lo_col->set_long_text( 'Service Performer' ).
+         lo_col = go_cols->get_column( 'SERVICEPERFORMERNAME' ).
+       lo_col->set_long_text( 'Desc.' ).
+
+        lo_col = go_cols->get_column( 'PURCHASINGCATEGORY' ).
+       lo_col->set_long_text( 'Purchasing Category' ).
+        lo_col = go_cols->get_column( 'PURGCATNAME' ).
+       lo_col->set_long_text( 'Purch. Cat. Name' ).
+        lo_col = go_cols->get_column( 'ISRETURNSITEM' ).
+       lo_col->set_long_text( 'Returns Item' ).
+        lo_col = go_cols->get_column( 'DELIVERYDATECRITICALITY' ).
+       lo_col->set_long_text( 'Delivery Date Criticality' ).
+        lo_col = go_cols->get_column( 'SCHEDULELINEDELIVERYDATE' ).
+       lo_col->set_long_text( 'Delivery Date' ).
+        lo_col = go_cols->get_column( 'SCHEDULELINEOPENQTY' ).
+       lo_col->set_long_text( 'Open Quantity' ).
+        lo_col = go_cols->get_column( 'DELIVERYSTATUS' ).
+       lo_col->set_long_text( 'Status' ).
+        lo_col = go_cols->get_column( 'DELIVERYSTATUSDESCRIPTION' ).
+       lo_col->set_long_text( 'Desc.' ).
+        lo_col = go_cols->get_column( 'INBDELIVDATECRITICALITY' ).
+       lo_col->set_long_text( 'INBDELIVDATECRITICALITY' ).
+
+
+      CATCH cx_salv_not_found.
+  ENDTRY.
+ENDFORM.
+FORM display_report.
+  go_alv->get_functions( )->set_all( abap_true ).
+  go_alv->display( ).
+ENDFORM.

@@ -1,0 +1,75 @@
+REPORT z_display_cpoitemmoni.
+
+TYPES: cpo_item_tab_type TYPE TABLE OF c_purchaseorderitemmoni.
+DATA: v_cpo_table TYPE cpo_item_tab_type.
+
+TYPE-POOLS: slis.
+
+DATA: fieldcatalog TYPE slis_t_fieldcat_alv WITH HEADER LINE,
+      gd_layout    TYPE slis_layout_alv,
+      gd_repid     LIKE sy-repid.
+
+START-OF-SELECTION.
+
+  PERFORM prepare_backend_view.
+  PERFORM build_fieldcatalog.
+  PERFORM display_alv.
+
+FORM prepare_backend_view.
+
+  SELECT *
+    FROM c_purchaseorderitemmoni
+    INTO TABLE @v_cpo_table.
+
+  IF v_cpo_table IS INITIAL.
+    WRITE: / 'No data found in C_PURCHASEORDERITEMMONI'.
+    EXIT.
+  ENDIF.
+ENDFORM.
+
+FORM build_fieldcatalog.
+
+  DATA: lt_dd03l TYPE TABLE OF dd03l,
+        ls_dd03l TYPE dd03l.
+
+  SELECT *
+    FROM dd03l
+    INTO TABLE lt_dd03l
+    WHERE tabname = 'C_PURCHASEORDERITEMMONI'
+    ORDER BY position.
+
+  LOOP AT lt_dd03l INTO ls_dd03l.
+    CLEAR fieldcatalog.
+    fieldcatalog-fieldname = ls_dd03l-fieldname.
+
+    IF ls_dd03l-fieldtext IS INITIAL.
+      fieldcatalog-seltext_m = ls_dd03l-fieldname.
+    ELSE.
+      fieldcatalog-seltext_m = ls_dd03l-fieldtext.
+    ENDIF.
+
+    APPEND fieldcatalog TO fieldcatalog.
+  ENDLOOP.
+ENDFORM.
+
+FORM display_alv.
+
+  gd_repid = sy-repid.
+
+  CALL FUNCTION 'REUSE_ALV_GRID_DISPLAY'
+    EXPORTING
+      i_callback_program = gd_repid
+      i_grid_title       = 'C_PURCHASEORDERITEMMONI VIEW'
+      is_layout          = gd_layout
+      it_fieldcat        = fieldcatalog[]
+    TABLES
+      t_outtab           = v_cpo_table
+    EXCEPTIONS
+      program_error      = 1
+      others             = 2.
+
+  IF sy-subrc <> 0.
+    WRITE: / 'ALV display failed'.
+  ENDIF.
+
+ENDFORM.

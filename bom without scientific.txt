@@ -1,0 +1,115 @@
+**&---------------------------------------------------------------------*
+**& Report ZMM_BOM_LEVEL
+**&---------------------------------------------------------------------*
+**&
+**&---------------------------------------------------------------------*
+*REPORT zmm_bom_level.
+*TYPES: BEGIN OF ty_alv,
+*         INCLUDE TYPE zmm_bom_levels_cs13_unit,
+*
+*         qty_bom_disp  TYPE string,
+*         qty_base_disp TYPE string,
+*         qty_prob_disp TYPE string,
+*       END OF ty_alv.
+*
+*
+*
+*DATA: gt_tab   TYPE STANDARD TABLE OF zmm_bom_levels_cs13_unit WITH EMPTY KEY,
+*      go_alv   TYPE REF TO cl_salv_table,
+*      go_cols  TYPE REF TO cl_salv_columns_table,
+*      go_col  TYPE REF TO cl_salv_column_table,
+*      gx_error TYPE REF TO cx_salv_msg.
+*
+*START-OF-SELECTION.
+*  PERFORM prepare_backend_queries.
+*  PERFORM build_layout.
+*  PERFORM display_report.
+*  DATA: lv_ALT1 TYPE zmm_bom_levels_cs13_unit-l1_alternate_bom_code,
+*        lv_ALT2 TYPE zmm_bom_levels_cs13_unit-l2_alternate_bom_code,
+*        lv_AL3  TYPE zmm_bom_levels_cs13_unit-l3_alternate_bom_code,
+*        lv_AL4  TYPE zmm_bom_levels_cs13_unit-l4_alternate_bom_code.
+*    PARAMETERS : plant   TYPE  zmm_bom_levels_cs13_unit-l0_plant,
+*               mat_par TYPE zmm_bom_levels_cs13_unit-l0_parent_material,
+*               mat_cod TYPE zmm_bom_levels_cs13_unit-material_code.
+*  SELECT-OPTIONS: s_alt1 FOR  lv_ALT1,
+*  s_alt2 FOR  lv_ALT2,
+*  s_alt3 FOR lv_AL3,
+*  s_alt4 FOR lv_AL4.
+*
+*
+*
+*
+*FORM prepare_backend_queries.
+*SELECT *
+*  FROM zmm_bom_levels_cs13_unit
+*  WHERE ( l0_parent_material = @mat_par OR @mat_par = '' )
+*    AND ( l0_plant           = @plant   OR @plant   = '' )
+*    AND l1_alternate_bom_code IN @s_alt1
+*    AND l2_alternate_bom_code IN @s_alt2
+*    AND l3_alternate_bom_code IN @s_alt3
+*    AND l4_alternate_bom_code IN @s_alt4
+*  INTO TABLE @gt_tab.
+*
+*  IF gt_tab IS INITIAL.
+*    MESSAGE 'No data found' TYPE 'I'.
+*    RETURN.
+*  ENDIF.
+*
+*  TRY.
+*      cl_salv_table=>factory(
+*        IMPORTING
+*          r_salv_table = go_alv
+*        CHANGING
+*          t_table      = gt_tab ).
+*    CATCH cx_salv_msg INTO gx_error.
+*      MESSAGE gx_error->get_text( ) TYPE 'E'.
+*  ENDTRY.
+*
+*ENDFORM.
+*FORM build_layout.
+*
+*  IF go_alv IS NOT BOUND.
+*    RETURN.
+*  ENDIF.
+*
+*  DATA(lo_cols) = go_alv->get_columns( ).
+*
+*  TRY.
+*      " Quantity in BOM Unit
+*      DATA(lo_col) = lo_cols->get_column( 'QUANTITYIN_BOM_UNIT' ).
+*      lo_col->set_decimals( '3' ).
+*      lo_col->set_short_text(  'Qty BOM' ).
+*      lo_col->set_medium_text( 'Quantity BOM' ).
+*      lo_col->set_long_text(   'Quantity in BOM Unit' ).
+*
+*      " Quantity in Base Unit
+*      lo_col = lo_cols->get_column( 'QUANTITY_IN_BASE_UNIT' ).
+*      lo_col->set_decimals( '3' ).
+*      lo_col->set_short_text(  'Qty Base' ).
+*      lo_col->set_medium_text( 'Quantity Base' ).
+*      lo_col->set_long_text(   'Quantity in Base Unit' ).
+*
+*      " Quantity Probability in Base Unit
+*      lo_col = lo_cols->get_column( 'QUANTITY_PROB_IN_BASE_UNIT' ).
+*      lo_col->set_decimals( '3' ).
+*      lo_col->set_short_text(  'Qty Prob' ).
+*      lo_col->set_medium_text( 'Quantity Prob' ).
+*      lo_col->set_long_text(   'Quantity Probability in Base Unit' ).
+*
+*    CATCH cx_salv_not_found.
+*      " ignore if column not found
+*  ENDTRY.
+*
+*  " Display settings
+*  DATA(lo_display) = go_alv->get_display_settings( ).
+*  lo_display->set_striped_pattern( abap_true ).
+*  lo_display->set_list_header( 'BOM Level Report' ).
+*
+*ENDFORM.
+*
+*
+*FORM display_report.
+*  IF go_alv IS BOUND.
+*    go_alv->display( ).
+*  ENDIF.
+*ENDFORM.

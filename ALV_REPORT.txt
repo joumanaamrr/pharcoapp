@@ -1,0 +1,104 @@
+REPORT Z_MATERIAL_DATA_ALV.
+types:
+begin of MAT_REC_TYPE,
+         MATERIAL_CODE TYPE MARA-MATNR,
+         MAT_TYPE_CODE TYPE MARA-MTART,
+         MAT_GROUP_CODE TYPE MARA-MATKL,
+         MATERIAL_NAME TYPE MAKT-MAKTX,
+         MATERIAL_TYPE TYPE T134T-MTBEZ,
+         MATERIAL_GROUP TYPE T023T_WGBEZ,
+  END OF MAT_REC_TYPE,
+  MATE_TABLE_TYPE TYPE TABLE OF MAT_REC_TYPE.
+
+  DATA: V_MAT_TABLE TYPE MATE_TABLE_TYPE.
+
+PARAMETERS : P_MTYPE OBLIGATORY TYPE T134T-MTART.
+TYPE-POOLS:slis.
+Data: fieldcatalog type slis_t_fieldcat_alv with header line,
+      gd_tab_group type slis_t_sp_group_alv,
+      gd_layout type slis_layout_alv,
+      gd_repid like sy_repid,
+      gt_events type slis_t_event,
+      gd_prntparams type slis_print_alv.
+ data: exclude_buttons type slis_t_extlab.
+
+PERFORM, PREPARE_BACKEND_QUERIES.
+PERFORM DISPLAY_OUTPUT_HEADING.
+PERFORM DISPLAY_ALV_REPORT.
+PERFORM BUILD_LAYOUT.
+
+FORM prepare_backend_queries.
+
+  SELECT
+    mara-matnr  AS material_code,
+    mara-mtart  AS mat_type_code,
+    mara-matkl  AS mat_group_code,
+    makt-maktx  AS material_name,
+    t134t-mtbez AS material_type,
+    t023t-wgbez AS material_group
+    FROM mara
+    LEFT OUTER JOIN makt
+      ON mara-matnr = makt-matnr
+    LEFT OUTER JOIN t134t
+      ON mara-mtart = t134t-mtart
+    LEFT OUTER JOIN t023t
+      ON mara-matkl = t023t-matkl
+    INTO CORRESPONDING FIELDS OF TABLE @v_mat_table
+    WHERE mara-mtart = @p_mat_type
+      AND makt-spras = @sy-langu
+      AND t134t-spras = @sy-langu
+      AND t023t-spras = @sy-langu.
+
+ENDFORM.
+
+FORM DISPLAY_OUTPUT_HEADING .
+ fieldcatalog-fieldname = 'MATERIAL_CODE'.
+  fieldcatalog-seltext_m = 'Material Code'.
+  APPEND fieldcatalog TO fieldcatalog.
+  CLEAR fieldcatalog.
+   fieldcatalog-fieldname = 'MATERIAL_NAME'.
+  fieldcatalog-seltext_m = 'Material name'.
+  APPEND fieldcatalog TO fieldcatalog.
+  CLEAR fieldcatalog.
+   fieldcatalog-fieldname = 'MAT_TYPE_HEADING'.
+  fieldcatalog-seltext_m = 'Type code '.
+  APPEND fieldcatalog TO fieldcatalog.
+  CLEAR fieldcatalog.
+   fieldcatalog-fieldname = 'MATERIAL_Type'.
+  fieldcatalog-seltext_m = 'Type Name'.
+  APPEND fieldcatalog TO fieldcatalog.
+  CLEAR fieldcatalog.
+   fieldcatalog-fieldname = 'MAT_GROUP_CODE'.
+  fieldcatalog-seltext_m = 'Group code'.
+  APPEND fieldcatalog TO fieldcatalog.
+  CLEAR fieldcatalog.
+   fieldcatalog-fieldname = 'MATERIAL_GROUP'.
+  fieldcatalog-seltext_m = 'Group Name'.
+  APPEND fieldcatalog TO fieldcatalog.
+  CLEAR fieldcatalog.
+ Endform.
+
+  FORM BUILD_LAYOUT.
+    GD_LAYOUT_NO_INPUT = 'X'.
+    GD_LAYOUT_COLWIDTH_OPTIMIZE = 'X'.
+    GD_LAYOUT_ZEBRA.
+    ENDFORM.
+
+ Form display_alv_report.
+   gd_reid = sy-repid.
+   call function 'REUSE_ALV_GRID_DISPLAY'
+   EXPORTING
+     I_CALLBACK_PROGRAM = GD_REPID
+     I_CALLBACK_TOP_OF_PAGE = 'TOP-OF-PAGE'
+     I_CALBACK_USER_COMMAND = 'USER_COMMAND'
+     I_GRID_TITLE = 'MATERIAL DATA'
+     IS_LAYOUT = GD_LAYOUT
+     IT_FIELDCAT = FIELDCATALOG[]
+     IT_EVENTS = GT_EVENTS
+     IS_PRINT = GD_PRNTPARAMS
+     I_SAVE ='X'
+     TABLES T_OUTTAB = V_MAT_TABLE
+       EXCEPTIONS PROGRAM_ERROR = 1
+         OTHERS = 2 .
+
+   ENDFORM
